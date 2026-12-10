@@ -1,24 +1,72 @@
 # NailCanvas
 
-Custom nail design studio for building a complete 10-nail set in the browser.
+Design-your-own-nails app for **clients** and **nail techs**.
+
+- **Clients** design a full 10-nail set (shape, length, real polish shades, freehand drawing, ready-made shapes, patterns and themes), save designs and favourites, and send a design to a nail tech they choose from the directory.
+- **Nail techs** get listed in the directory, receive client designs with the exact list of polishes used, reply (accept / ask for changes / decline), and can *optionally* mark which polishes they stock so clients see those first.
+
+Installable web app (works on phones and computers; "Add to Home Screen" installs it).
 
 ## Features
 
-- Mobile-first navigation for Home, Design Studio, AI concepting, saved designs, and salon handoff.
-- Shape and length selection for the full set.
-- Individual selection for all 10 nails with named left/right hand positions.
-- Per-nail color changes, touch/pointer drawing, brush settings, reset, and copy-previous controls.
-- Pattern tools for dots, stripes, hearts, French tips, and glitter accents.
-- Per-nail image upload support using local browser data URLs.
-- Local design saving and reloading with a generated NailCanvas design ID.
-- Full-set preview and printable/PDF-ready template generation.
+**Design studio**
+- 8 shapes (square, squoval, round, oval, almond, coffin, ballerina, stiletto) × 4 lengths
+- Per-nail editing with "apply to this nail / both hands / all 10"
+- Polish catalogue of real shades from OPI, Essie, DND, CND, Gelish, Kiara Sky, Sally Hansen and Revlon — search by name, brand, number or colour family; favourite shades; recent shades
+- Finishes: glossy, jelly, shimmer, glitter, chrome, matte
+- Drawing: freehand, smart line (angle snap), parallel lines, shapes, eraser, opacity, mirror
+- 12 ready-made shapes to place, move, size and rotate
+- 16 editable patterns (French, V French, half moon, ombré, dots, stripes, chevron, checker, glitter, leopard, marble…)
+- 12 starter themes to customise
+- Layers (recolour, reorder, delete), undo/redo, copy to other hand / all nails, photo upload
+- Print / PDF template with every nail labelled
+
+**Accounts & sharing** — client and nail-tech logins, saved designs, drafts, favourites (designs, stylists, shades), stylist directory, sending with message + appointment date, stylist inbox and replies.
 
 ## Running locally
 
-Open `index.html` directly in a browser, or serve the folder with any static file server, for example:
-
 ```bash
-python3 -m http.server 8080
+npm install
+npm run dev
 ```
 
-Then visit `http://localhost:8080`.
+Open http://localhost:5173.
+
+Without Supabase keys the app runs in **demo mode**: everything is saved in your browser. Demo nail-tech account: `jasmine@demo.nailcanvas` / `demo1234` (also `maria@…` and `keisha@…`). Create a client account, design and send a set, then sign in as Jasmine to see it arrive.
+
+## Connecting Supabase (real accounts)
+
+1. Create a free project at [supabase.com](https://supabase.com).
+2. In the dashboard open **SQL Editor → New query**, paste the contents of `supabase/schema.sql`, and run it.
+3. In **Project Settings → API**, copy the Project URL and the `anon` public key.
+4. Copy `.env.example` to `.env.local` and fill in:
+   ```
+   VITE_SUPABASE_URL=https://xxxx.supabase.co
+   VITE_SUPABASE_ANON_KEY=eyJ...
+   ```
+5. In **Authentication → URL Configuration**, set the Site URL to where the app is hosted.
+6. Restart `npm run dev`.
+
+All data access is protected by row-level security: clients only see their own designs; stylists only see designs sent to them.
+
+## Deploying
+
+`npm run build` produces a static site in `dist/` — host it on Netlify, Vercel, Cloudflare Pages, or GitHub Pages. Set the two `VITE_SUPABASE_*` variables in the host's environment settings. Configure the host to serve `index.html` for all routes (single-page app).
+
+## Project layout
+
+```
+src/
+  data/polishes.ts     polish catalogue (edit to add shades/brands)
+  design/              design model, nail renderer, patterns, themes
+  lib/                 API (Supabase + demo backend), auth
+  pages/               screens
+  components/          nail previews, polish picker, shared bits
+supabase/schema.sql    database tables + security rules
+```
+
+## Notes
+
+- Polish colours are close on-screen approximations; brands don't publish exact colour values.
+- The original single-page prototype is in this repo's git history (before the v2 rebuild).
+- Planned next: AI try-on (preview a design on a photo of your hand).
