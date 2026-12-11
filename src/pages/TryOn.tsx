@@ -1,10 +1,22 @@
 import { useEffect, useRef, useState } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import type { HandLandmarker, NormalizedLandmark } from '@mediapipe/tasks-vision';
 import { HandView } from '../components/Nail';
+import { referenceChart, tryOnPrompt } from '../design/describe';
 import { drawTryOn } from '../design/tryon';
 import type { DesignData } from '../design/types';
 import { api } from '../lib/api';
+import { useAuth } from '../lib/auth';
+
+const AI_CONSENT_KEY = 'nailcanvas-ai-tryon-consent';
+const AI_MAX_SIDE = 1024;
+
+interface AiState {
+  status: 'idle' | 'working' | 'done';
+  image?: string;
+  remaining?: number;
+  error?: string;
+}
 
 // Hand tracking runs entirely on the device: the photo is never uploaded.
 const MP_VERSION = '1.3.0'; // keep in step with @mediapipe/tasks-vision in package.json
@@ -60,6 +72,10 @@ export default function TryOn() {
   const [size, setSize] = useState(1);
   const [shift, setShift] = useState(0);
   const [swap, setSwap] = useState(false);
+  const [ai, setAi] = useState<AiState>({ status: 'idle' });
+  const [showAi, setShowAi] = useState(true);
+  const { user } = useAuth();
+  const nav = useNavigate();
   const photoRef = useRef<HTMLCanvasElement | null>(null);
   const outRef = useRef<HTMLCanvasElement>(null);
 
@@ -128,6 +144,7 @@ export default function TryOn() {
       setSize(1);
       setShift(0);
       setSwap(false);
+      setAi({ status: 'idle' });
       setStatus('done');
     } catch (err) {
       setStatus('idle');
@@ -135,10 +152,58 @@ export default function TryOn() {
     }
   };
 
-  const save = () => {
-    outRef.current?.toBlob(async (blob) => {
-      if (!blob) return;
-      const file = new File([blob], `${(title || 'nailcanvas').replace(/[^\w-]+/g, '-')}-try-on.png`, { type: 'image/png' });
+  const makeRealistic = async () => {
+    if (!design || !photoRef.current) return;
+    if (api.mode === 'demo') return setAi({ status: 'idle', error: 'Realistic try-on works on the live app with real accounts, not in demo mode.' });
+    if (!user) return nav(`/login?next=${encodeURIComponent(location.pathname + location.search)}`);
+    if (!localStorage.getItem(AI_CONSENT_KEY)) {
+      const ok = confirm(
+        'To make it realistic, this photo is sent to Google’s Gemini AI, which repaints your nails. NailCanvas doesn’t keep the photo. Continue?',
+      );
+      if (!ok) return;
+      localStorage.setItem(AI_CONSENT_KEY, '1');
+    }
+    setAi({ status: 'working' });
+    try {
+      const src = photoRef.current;
+      const k = Math.min(1, AI_MAX_SIDE / Math.max(src.width, src.height));
+      const c = document.createElement('canvas');
+      c.width = Math.round(src.width * k);
+      c.height = Math.round(src.height * k);
+      c.getContext('2d')!.drawImage(src, 0, 0, c.width, c.height);
+      const info = hands.map((h) => ({ left: swap ? !h.left : h.left, thumbOnLeftOfPhoto: h.pts[4].x < h.pts[20].x }));
+      const token = await api.accessToken();
+      const res = await fetch('/api/tryon', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', authorization: `Bearer ${token ?? ''}` },
+        body: JSON.stringify({
+          photo: c.toDataURL('image/jpeg', 0.86),
+          reference: referenceChart(design, info),
+          prompt: tryOnPrompt(design, info),
+          aspect: c.width / c.height,
+        }),
+      });
+      const out = await res.json().catch(() => ({ error: `The AI try-on failed (error ${res.status}).` }));
+      if (!res.ok || !out.image) throw new Error(out.error || 'The AI try-on failed.');
+      setAi({ status: 'done', image: out.image, remaining: out.remaining });
+      setShowAi(true);
+    } catch (e) {
+      setAi({ status: 'idle', error: e instanceof Error ? e.message : String(e) });
+    }
+  };
+
+  const save = async () => {
+    if (ai.image && showAi) {
+      const blob = await (await fetch(ai.image)).blob();
+      return shareBlob(blob);
+    }
+    outRef.current?.toBlob((blob) => blob && shareBlob(blob), 'image/png');
+  };
+
+  const shareBlob = async (blob: Blob) => {
+    {
+      const ext = blob.type === 'image/jpeg' ? 'jpg' : 'png';
+      const file = new File([blob], `${(title || 'nailcanvas').replace(/[^\w-]+/g, '-')}-try-on.${ext}`, { type: blob.type || 'image/png' });
       if (navigator.canShare?.({ files: [file] })) {
         await navigator.share({ files: [file], title: title || 'NailCanvas try-on' }).catch(() => {});
         return;
@@ -148,7 +213,7 @@ export default function TryOn() {
       a.download = file.name;
       a.click();
       setTimeout(() => URL.revokeObjectURL(a.href), 1000);
-    }, 'image/png');
+    }
   };
 
   const back = designId ? `/designs/${designId}` : '/studio';
@@ -178,11 +243,28 @@ export default function TryOn() {
       {error && <div className="error">{error}</div>}
 
       <div className="tryon-stage" hidden={status !== 'done'}>
-        <canvas ref={outRef} className="tryon-canvas" />
+        <canvas ref={outRef} className="tryon-canvas" style={ai.image && showAi ? { display: 'none' } : undefined} />
+        {ai.image && showAi && <img src={ai.image} className="tryon-canvas" alt="Your hand wearing this design (AI)" />}
+        {ai.status === 'working' && <div className="tryon-working">✨ Painting your nails… this takes about 15 seconds</div>}
       </div>
+      {ai.image && status === 'done' && (
+        <div className="tabs">
+          <button className={showAi ? 'on' : ''} onClick={() => setShowAi(true)}>✨ Realistic</button>
+          <button className={!showAi ? 'on' : ''} onClick={() => setShowAi(false)}>Quick preview</button>
+        </div>
+      )}
+      {status === 'done' && ai.status !== 'done' && (
+        <button className="btn" onClick={makeRealistic} disabled={ai.status === 'working'}>
+          {ai.status === 'working' ? 'Working…' : '✨ Make it realistic'}
+        </button>
+      )}
+      {ai.error && <div className="error">{ai.error}</div>}
+      {ai.status === 'done' && ai.remaining != null && (
+        <p className="small muted" style={{ textAlign: 'center' }}>AI-generated preview · {ai.remaining} realistic try-on{ai.remaining === 1 ? '' : 's'} left today</p>
+      )}
       {status === 'loading' && <p className="muted" style={{ textAlign: 'center' }}>Finding your nails…</p>}
 
-      {status === 'done' && (
+      {status === 'done' && !(ai.image && showAi) && (
         <div className="card white">
           <label className="small"><b>Nail size</b>
             <input type="range" min={0.6} max={1.6} step={0.02} value={size} onChange={(e) => setSize(+e.target.value)} style={{ width: '100%' }} />

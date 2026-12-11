@@ -55,6 +55,8 @@ export interface Api {
   mode: 'supabase' | 'demo';
   // auth
   currentUser(): Promise<SessionUser | null>;
+  /** Sign-in token for calling NailCanvas's own server functions (null in demo mode). */
+  accessToken(): Promise<string | null>;
   onAuthChange(cb: () => void): () => void;
   signUp(email: string, password: string, role: Role, displayName: string): Promise<{ needsConfirmation: boolean }>;
   signIn(email: string, password: string): Promise<void>;

@@ -150,3 +150,6 @@ input[type=checkbox] { width: auto; accent-color: var(--ink); }
 /* try-on */
 .tryon-stage { margin: 12px 0; border-radius: var(--radius); overflow: hidden; background: #111; }
 .tryon-canvas { display: block; width: 100%; height: auto; }
+.tryon-stage { position: relative; }
+.tryon-working { position: absolute; inset: auto 12px 12px; background: rgba(33,26,31,.82); color: #fff; border-radius: 12px; padding: 10px 12px; font-weight: 800; font-size: 13px; text-align: center; animation: pulse 1.4s ease-in-out infinite; }
+@keyframes pulse { 50% { opacity: .65; } }
