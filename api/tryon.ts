@@ -45,7 +45,11 @@ export async function POST(request: Request): Promise<Response> {
   const geminiKey = process.env.GEMINI_API_KEY;
   const sbUrl = process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL;
   const sbKey = process.env.SUPABASE_ANON_KEY || process.env.VITE_SUPABASE_ANON_KEY;
-  if (!geminiKey || !sbUrl || !sbKey) return json(503, { error: 'Realistic try-on is not set up yet.' });
+  if (!geminiKey || !sbUrl || !sbKey) {
+    // Names only, never values, so the owner can see which Vercel setting is missing.
+    const missing = [!geminiKey && 'GEMINI_API_KEY', !sbUrl && 'VITE_SUPABASE_URL', !sbKey && 'VITE_SUPABASE_ANON_KEY'].filter(Boolean).join(', ');
+    return json(503, { error: `Realistic try-on is not set up yet (missing in Vercel: ${missing}).` });
+  }
 
   // 1. Who is asking?
   const token = (request.headers.get('authorization') || '').replace(/^Bearer\s+/i, '');
