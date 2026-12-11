@@ -509,9 +509,10 @@ export function drawLayer(ctx: CanvasRenderingContext2D, l: Layer, h: number, sh
 }
 
 // ---------- base ----------
-function drawBase(ctx: CanvasRenderingContext2D, n: NailDesign, h: number) {
+function drawBase(ctx: CanvasRenderingContext2D, n: NailDesign, h: number, alpha = 1) {
   const c = n.base.hex;
   const w = NAIL_W;
+  ctx.globalAlpha = alpha;
   if (n.finish === 'chrome') {
     const g = ctx.createLinearGradient(0, 0, w, h * 0.3);
     g.addColorStop(0, shade(c, -0.35));
@@ -553,6 +554,8 @@ export interface RenderOpts {
   dpr?: number;
   extra?: Layer | null;
   outline?: boolean;
+  /** Opacity of the base polish (try-on uses this so sheer shades show the skin underneath). */
+  baseAlpha?: number;
 }
 
 /** Renders a nail into a canvas, resizing the canvas to fit. */
@@ -585,7 +588,8 @@ export function renderNail(canvas: HTMLCanvasElement, n: NailDesign, shape: Shap
 
   ctx.save();
   ctx.clip(path);
-  drawBase(ctx, n, h);
+  drawBase(ctx, n, h, o.baseAlpha ?? 1);
+  ctx.globalAlpha = 1;
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.drawImage(artCanvas, 0, 0);
   ctx.setTransform(scale, 0, 0, scale, 1, 1);

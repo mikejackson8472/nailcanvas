@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import type { HandLandmarker, NormalizedLandmark } from '@mediapipe/tasks-vision';
 import { HandView } from '../components/Nail';
-import { fingerScale, renderNail } from '../design/render';
+import { drawTryOn } from '../design/tryon';
 import type { DesignData } from '../design/types';
 import { api } from '../lib/api';
 
@@ -12,9 +12,6 @@ const WASM_BASE = `https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@${MP_VER
 const MODEL_URL = 'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task';
 const WIP_KEY = 'nailcanvas-studio-wip'; // same key as the Studio's work in progress
 const MAX_SIDE = 1600;
-
-/** MediaPipe landmark ids: [joint before the nail, fingertip] for thumb..pinky. */
-const FINGERS: [number, number][] = [[3, 4], [7, 8], [11, 12], [15, 16], [19, 20]];
 
 let landmarkerPromise: Promise<HandLandmarker> | null = null;
 function getLandmarker() {
@@ -50,45 +47,6 @@ function loadImage(file: File): Promise<HTMLImageElement> {
     img.onerror = () => reject(new Error('That photo could not be opened. Try a JPEG or PNG.'));
     img.src = URL.createObjectURL(file);
   });
-}
-
-function drawTryOn(out: HTMLCanvasElement, photo: HTMLCanvasElement, hands: Hand[], design: DesignData, size: number, shift: number, swap: boolean) {
-  const ctx = out.getContext('2d')!;
-  out.width = photo.width;
-  out.height = photo.height;
-  ctx.drawImage(photo, 0, 0);
-  const W = photo.width;
-  const H = photo.height;
-  const tmp = document.createElement('canvas');
-  for (const hand of hands) {
-    const p = hand.pts.map((l) => ({ x: l.x * W, y: l.y * H }));
-    const palm = Math.hypot(p[5].x - p[17].x, p[5].y - p[17].y);
-    const isLeft = swap ? !hand.left : hand.left;
-    FINGERS.forEach(([j, t], f) => {
-      const nail = design.nails[(isLeft ? 0 : 5) + f];
-      const dx = p[t].x - p[j].x;
-      const dy = p[t].y - p[j].y;
-      const len = Math.hypot(dx, dy);
-      if (len < 2) return; // finger points straight at the camera: nothing sensible to draw
-      const ux = dx / len;
-      const uy = dy / len;
-      const w = Math.max(6, palm * 0.26 * fingerScale[f] * size);
-      // Anchor the nail bed just behind the fingertip; the free edge grows past it.
-      const back = w * (0.95 - shift);
-      const cx = p[t].x - ux * back;
-      const cy = p[t].y - uy * back;
-      renderNail(tmp, nail, design.shape, design.length, { width: w, dpr: 2, outline: false });
-      const h = (w * tmp.height) / tmp.width;
-      ctx.save();
-      ctx.translate(cx, cy);
-      ctx.rotate(Math.atan2(uy, ux) + Math.PI / 2);
-      ctx.shadowColor = 'rgba(0,0,0,.28)';
-      ctx.shadowBlur = w * 0.12;
-      ctx.shadowOffsetY = w * 0.03;
-      ctx.drawImage(tmp, -w / 2, -h, w, h);
-      ctx.restore();
-    });
-  }
 }
 
 export default function TryOn() {
@@ -133,7 +91,7 @@ export default function TryOn() {
   }, []);
 
   useEffect(() => {
-    if (status === 'done' && design && photoRef.current && outRef.current) drawTryOn(outRef.current, photoRef.current, hands, design, size, shift, swap);
+    if (status === 'done' && design && photoRef.current && outRef.current) drawTryOn(outRef.current, photoRef.current, hands, design, { size, shift, swap });
   }, [status, design, hands, size, shift, swap]);
 
   const onPhoto = async (e: React.ChangeEvent<HTMLInputElement>) => {
