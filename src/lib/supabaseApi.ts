@@ -32,6 +32,10 @@ export function createSupabaseApi(url: string, key: string): Api {
       const u = data.session?.user;
       return u ? { id: u.id, email: u.email ?? '' } : null;
     },
+    async accessToken() {
+      const { data } = await sb.auth.getSession();
+      return data.session?.access_token ?? null;
+    },
     onAuthChange(cb) {
       const { data } = sb.auth.onAuthStateChange(() => cb());
       return () => data.subscription.unsubscribe();

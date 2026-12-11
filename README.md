@@ -62,6 +62,19 @@ All data access is protected by row-level security: clients only see their own d
 
 On a phone, open the address and use **Share → Add to Home Screen** (iPhone) or **Install app** (Android).
 
+## Realistic AI try-on (Gemini)
+
+The try-on page has two modes:
+- **Quick preview** runs on the phone (MediaPipe hand tracking), is free and instant, and the photo never leaves the device.
+- **✨ Make it realistic** sends a downsized photo, a reference chart of the design and a nail-by-nail description to Google's Gemini image model (`api/tryon.ts`), which repaints the nails. People see a one-time notice first. Each account gets **10 per day** (change `daily_limit` in `supabase/tryon.sql`); failed attempts are refunded.
+
+Setup:
+1. Run `supabase/tryon.sql` once in Supabase → SQL Editor (it's also at the end of `schema.sql`).
+2. Create a Gemini API key at https://aistudio.google.com/apikey on a project **with billing enabled** (image output is paid-tier only).
+3. In Vercel → Project → Settings → Environment Variables add `GEMINI_API_KEY` (Production and Preview), then redeploy. Optional: `GEMINI_IMAGE_MODEL` to change the model (default `gemini-nano-banana-2.1`).
+
+The key is only read by the server function, never sent to the browser. Realistic try-on needs real accounts, so it's off in demo mode.
+
 ## Project layout
 
 ```
@@ -70,6 +83,7 @@ src/
   design/              design model, nail renderer, patterns, themes
   lib/                 API (Supabase + demo backend), auth
   pages/               screens
+api/tryon.ts           Vercel function for the AI try-on
   components/          nail previews, polish picker, shared bits
 supabase/schema.sql    database tables + security rules
 ```

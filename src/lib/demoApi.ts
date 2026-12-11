@@ -95,6 +95,9 @@ export function createDemoApi(): Api {
       const u = load().users.find((x) => x.id === sid);
       return u ? { id: u.id, email: u.email } : null;
     },
+    async accessToken() {
+      return null;
+    },
     onAuthChange(cb) {
       listeners.add(cb);
       return () => listeners.delete(cb);
