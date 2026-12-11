@@ -7,6 +7,7 @@ import { DesignDetail, Designs } from './pages/Designs';
 import Home from './pages/Home';
 import { Inventory, ProfilePage } from './pages/Profile';
 import Studio from './pages/Studio';
+import TryOn from './pages/TryOn';
 import { Send, StylistDetail, Stylists } from './pages/Stylists';
 import { Inbox, SubmissionDetail } from './pages/Submissions';
 
@@ -65,6 +66,7 @@ export default function App() {
         <Route path="/signup" element={<Signup />} />
         <Route path="/studio" element={<Studio key="new" />} />
         <Route path="/studio/:id" element={<RequireAuth><Studio /></RequireAuth>} />
+        <Route path="/try-on" element={<TryOn />} />
         <Route path="/designs" element={<RequireAuth><Designs /></RequireAuth>} />
         <Route path="/designs/:id" element={<RequireAuth><DesignDetail /></RequireAuth>} />
         <Route path="/stylists" element={<RequireAuth><Stylists /></RequireAuth>} />

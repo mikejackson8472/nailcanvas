@@ -146,3 +146,7 @@ input[type=checkbox] { width: auto; accent-color: var(--ink); }
 }
 .grid > *, .grid3 > *, .grid4 > * { min-width: 0; }
 .tabs button { flex: 1 0 auto; }
+
+/* try-on */
+.tryon-stage { margin: 12px 0; border-radius: var(--radius); overflow: hidden; background: #111; }
+.tryon-canvas { display: block; width: 100%; height: auto; }

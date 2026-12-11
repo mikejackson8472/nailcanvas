@@ -21,6 +21,8 @@ Installable web app (works on phones and computers; "Add to Home Screen" install
 - Layers (recolour, reorder, delete), undo/redo, copy to other hand / all nails, photo upload
 - Print / PDF template with every nail labelled
 
+**Try-on** — preview a design on a photo of your hand (`/try-on`, or "Try it on my hand" in the studio and on a saved design). Hand tracking (Google MediaPipe) runs on the device, so photos are never uploaded. It finds each fingertip, draws the exact nail design there, and has size/position sliders, a left/right swap and save/share. Palm-facing photos are rejected because the nails aren't visible.
+
 **Accounts & sharing** — client and nail-tech logins, saved designs, drafts, favourites (designs, stylists, shades), stylist directory, sending with message + appointment date, stylist inbox and replies.
 
 ## Running locally
@@ -49,9 +51,16 @@ Without Supabase keys the app runs in **demo mode**: everything is saved in your
 
 All data access is protected by row-level security: clients only see their own designs; stylists only see designs sent to them.
 
-## Deploying
+## Deploying (Vercel)
 
-`npm run build` produces a static site in `dist/` — host it on Netlify, Vercel, Cloudflare Pages, or GitHub Pages. Set the two `VITE_SUPABASE_*` variables in the host's environment settings. Configure the host to serve `index.html` for all routes (single-page app).
+`vercel.json` is already set up (Vite build, every route served by `index.html`, long-lived caching for hashed assets).
+
+1. On [vercel.com](https://vercel.com) choose **Add New → Project** and import the `nailcanvas` GitHub repo.
+2. Under **Environment Variables** add `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` (same values as `.env.local`), then **Deploy**.
+3. In Supabase, **Authentication → URL Configuration**: set the Site URL to the Vercel address (e.g. `https://nailcanvas.vercel.app`) and add it to Redirect URLs.
+4. Every push to `main` redeploys automatically; pull requests get preview links.
+
+On a phone, open the address and use **Share → Add to Home Screen** (iPhone) or **Install app** (Android).
 
 ## Project layout
 
@@ -69,4 +78,4 @@ supabase/schema.sql    database tables + security rules
 
 - Polish colours are close on-screen approximations; brands don't publish exact colour values.
 - The original single-page prototype is in this repo's git history (before the v2 rebuild).
-- Planned next: AI try-on (preview a design on a photo of your hand).
+- Try-on loads its hand-tracking files from jsDelivr and Google's model storage on first use. If you upgrade `@mediapipe/tasks-vision`, also update `MP_VERSION` in `src/pages/TryOn.tsx`.

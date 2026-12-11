@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as RPE } from 'react';
-import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { HandView, MiniHand, NailView } from '../components/Nail';
 import { PaintChip, PolishPicker, type StockInfo } from '../components/PolishPicker';
 import { getShade } from '../data/polishes';
@@ -594,6 +594,7 @@ export default function Studio() {
         <button className="btn alt" onClick={() => save(false)} disabled={saving}>Save draft</button>
         <button className="btn" onClick={() => save(true)} disabled={saving}>{saving ? 'Saving…' : 'Save & finish'}</button>
       </div>
+      <Link className="btn alt" to="/try-on">Try it on my hand</Link>
       {!user && <p className="small muted" style={{ textAlign: 'center' }}>You’ll be asked to sign in to save. Your work is kept on this device meanwhile.</p>}
 
       {picker && <PolishPicker value={pickerValue} stock={stock} onPick={onPicked} onClose={() => setPicker(null)} />}

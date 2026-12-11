@@ -163,6 +163,7 @@ export function DesignDetail() {
         <p className="muted small">{d.is_draft ? 'Draft · ' : ''}Updated {fmtDate(d.updated_at)}</p>
         <HandView design={d.data} width={34} />
         <Link className="btn" to={`/send?design=${d.id}`}>Send to a nail tech</Link>
+        <Link className="btn alt" to={`/try-on?design=${d.id}`}>Try it on my hand</Link>
         <div className="btn-row">
           <Link className="btn alt" to={`/studio/${d.id}`}>Edit</Link>
           <button className="btn alt" onClick={duplicate} disabled={busy}>Duplicate</button>
